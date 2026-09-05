@@ -16,6 +16,7 @@ import (
 
 	"github.com/lxn/walk"
 	. "github.com/lxn/walk/declarative"
+	"github.com/lxn/win"
 )
 
 var supported = map[string]bool{".png": true, ".jpg": true, ".jpeg": true}
@@ -225,7 +226,7 @@ func main() {
 	if err := (MainWindow{
 		AssignTo: &mw,
 		Title:    "imgconv — 无损图像转换 (PNG / JPG / JPEG)",
-		MinSize:  Size{Width: 560, Height: 520},
+		MinSize:  Size{Width: 500, Height: 300},
 		Font:     Font{Family: "Microsoft YaHei UI", PointSize: 9},
 		OnDropFiles: func(dropped []string) {
 			n := addFiles(&files, listBox, dropped)
@@ -288,6 +289,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "创建窗口失败:", err)
 		os.Exit(1)
 	}
+
+	// 窗口创建后，用 Win32 原生 MoveWindow 直接操作真实 HWND 来设大小+居中。
+	// 绕开 walk 声明式布局/SetBounds 在 Run() 时被重新应用的问题。
+	// GetSystemMetrics 与 MoveWindow 都用物理像素，坐标体系一致。
+	const winW, winH = 500, 340
+	screenW := int(win.GetSystemMetrics(win.SM_CXSCREEN))
+	screenH := int(win.GetSystemMetrics(win.SM_CYSCREEN))
+	x := (screenW - winW) / 2
+	y := (screenH - winH) / 2
+	win.MoveWindow(mw.Handle(), int32(x), int32(y), winW, winH, true)
 
 	rbPng.SetChecked(true)
 	updateQuality()
